@@ -1,0 +1,5 @@
+{
+  "extends": "@react-native/typescript-config",
+  "include": ["**/*.ts", "**/*.tsx", "src/component/screen/Onbroarding.tsx"],
+  "exclude": ["**/node_modules", "**/Pods"]
+}
