@@ -1,97 +1,133 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# CampusMesh UTM (`SEND`)
 
-# Getting Started
+> **« Le savoir circule entre nous. »**
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Application mobile **React Native** (TypeScript) dédiée au partage et à la consultation de ressources académiques entre étudiants (anciens sujets, corrigés, cours, TD), avec stockage local hors ligne et découverte d'appareils à proximité via **Bluetooth Low Energy (BLE)**.
 
-## Step 1: Start Metro
+---
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Stack technique
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **Framework** : React Native `0.88.1` (React `19.3.0`)
+- **Langage** : TypeScript (`^6.0.3`)
+- **Navigation** : `@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`
+- **Stockage local** : `@react-native-async-storage/async-storage`
+- **Sélection de fichiers** : `@react-native-documents/picker`
+- **Bluetooth Low Energy (BLE)** : `react-native-ble-plx`
+- **UI & Zones sûres** : `react-native-safe-area-context`, `react-native-screens`, système d'icônes natif personnalisé (`Icone.tsx`) et palette centralisée (`theme.ts`)
+- **Gestionnaire de paquets** : Yarn `3.6.4` (Node.js `>= 22.11.0`)
+
+---
+
+## Structure du projet
+
+```text
+SEND/
+├── App.tsx                                      # Point d'entrée (SafeAreaProvider + RootNavigation)
+├── package.json
+├── android/
+│   ├── build.gradle                             # Configuration Gradle (minSdk 24, compileSdk 37, targetSdk 36)
+│   └── app/src/main/AndroidManifest.xml         # Permissions Internet & Bluetooth (Android < 12 et >= 12)
+└── src/component/screen/
+    ├── Onbroarding.tsx                          # Écran d'accueil / présentation en 3 étapes
+    ├── composant/
+    │   └── Head_Component.tsx                   # Barre de navigation inférieure personnalisée
+    ├── logo/
+    │   └── image.png                            # Logo CampusMesh UTM
+    ├── navigation/
+    │   ├── ROOTNAVIGATION.tsx                   # Stack Navigator principal (route initiale : Onboarding)
+    │   └── BottomTabNavigation.tsx              # Tab Navigator (Discussions, Profil, Réseau, Document)
+    ├── screen/
+    │   ├── Formulaire.tsx                       # Configuration du profil étudiant (pseudonyme, filière, niveau, intérêts)
+    │   ├── Accueil.tsx                          # Tableau de bord (statistiques réseau, accès rapide, état hors ligne)
+    │   ├── Bibliotheque.tsx                     # Bibliothèque (recherche, filtres verticaux, catégories, import local)
+    │   ├── Document.tsx                         # Partage à proximité (Envoyer, Recevoir, Historique)
+    │   ├── Network.tsx                          # Scanner BLE des appareils à proximité (react-native-ble-plx)
+    │   ├── Discussions.tsx                      # Échanges entre étudiants
+    │   ├── Profil.tsx                           # Profil étudiant
+    │   ├── AnciensSujets.tsx                    # Catégorie Anciens sujets
+    │   ├── Corriges.tsx                         # Catégorie Corrigés
+    │   ├── Cours.tsx                            # Catégorie Cours
+    │   ├── TD.tsx                               # Catégorie Travaux dirigés
+    │   ├── HorsLigne.tsx                        # Documents enregistrés / hors ligne
+    │   ├── Notifications.tsx                    # Notifications
+    │   └── Telechargement.tsx                   # Téléchargements
+    └── theme/
+        ├── theme.ts                             # Palette de couleurs centralisée (COLORS)
+        └── Icone.tsx                            # Composant d'icônes natif (exporte aussi Ionicons)
+```
+
+---
+
+## Fonctionnalités implémentées
+
+1. **Onboarding (`Onbroarding.tsx`)**
+   - Parcours d'introduction en 3 étapes avec navigation vers la configuration du profil (`Formulaire`).
+2. **Configuration du profil (`Formulaire.tsx`)**
+   - Saisie et validation du pseudonyme (`3` à `20` caractères alphanumériques, `-` ou `_`).
+   - Sélection de la filière, du niveau d'étude (`L1` à `M2`) et des centres d'intérêt.
+3. **Accueil (`Accueil.tsx`)**
+   - Carte **Réseau communautaire** affichant les compteurs (`Pairs découverts`, `Documents sur l'appareil`, `Transfert en cours`, `Synchronisation`) et un bouton de redirection vers le scanner BLE (`Network`).
+   - Grille **Accès rapide** vers `AnciensSujets`, `Corriges`, `Cours` et `TD`.
+   - Navigation vers `Notifications` et `HorsLigne`.
+4. **Bibliothèque (`Bibliotheque.tsx`)**
+   - Barre de recherche, filtres déroulants verticaux (`Filière`, `Niveau`, `Matière`, `Année`), onglets de catégories et tri (`Date` / `Nom`).
+   - Bouton flottant **Publier un document** ouvrant le sélecteur de fichiers du téléphone (`@react-native-documents/picker`) et enregistrant les métadonnées dans `AsyncStorage` sous la clé `@local_documents`.
+5. **Partage à proximité (`Document.tsx`)**
+   - Interface à onglets **Envoyer**, **Recevoir** et **Historique**.
+6. **Réseau Bluetooth Low Energy (`Network.tsx`)**
+   - Demande dynamique des permissions Android (`BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT` sur Android 12+, `ACCESS_FINE_LOCATION` sur Android < 12).
+   - Scan BLE avec déduplication des appareils par identifiant, affichage du signal RSSI, arrêt automatique après 10 secondes et initialisation paresseuse de `BleManager`.
+
+---
+
+## Permissions Android
+
+Configurées dans `android/app/src/main/AndroidManifest.xml` :
+
+- `android.permission.INTERNET`
+- **Android >= 12** : `BLUETOOTH_SCAN` (`android:usesPermissionFlags="neverForLocation"`), `BLUETOOTH_CONNECT`
+- **Android < 12** : `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION`
+
+---
+
+## Installation et lancement
+
+### Prérequis
+
+- Node.js `>= 22.11.0`
+- Yarn
+- Environnement React Native Android configuré (JDK, Android SDK, émulateur ou appareil physique avec débogage USB)
+
+### 1. Installer les dépendances
 
 ```sh
-# Using npm
-npm start
+yarn install
+```
 
-# OR using Yarn
+### 2. Démarrer Metro
+
+```sh
 yarn start
 ```
 
-## Step 2: Build and run your app
+### 3. Compiler et lancer sur Android
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
+> Indispensable après l'ajout ou la mise à jour de dépendances natives comme `react-native-ble-plx` ou `@react-native-documents/picker`.
 
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
 yarn android
 ```
 
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+### 4. Vérifications utiles
 
 ```sh
-bundle install
+# Vérification TypeScript
+npx tsc --noEmit
+
+# Linter
+yarn lint
+
+# Tests unitaires
+yarn test
 ```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
